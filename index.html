@@ -185,6 +185,8 @@ body.osc{background:#120f18;color:#f1edf7}body.osc main.w{padding-top:0}
 <section id="ind" class="hide"></section>
 <section id="vsg" class="hide"></section>
 <section id="reti" class="hide"></section>
+<section id="chm" class="hide"></section>
+<section id="hgr" class="hide"></section>
 </main>
 <dialog id="zoom"><img alt=""><p></p><button class="b">Cerrar</button></dialog>
 <script>
@@ -1723,6 +1725,104 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 .rsv .fondo{fill:#e9eee4}.rsv .re{fill:#c9d3c0;stroke:#9aa88f}.rsv .rna{fill:none;stroke:#2b4fa0;stroke-width:2;stroke-linecap:round}
 </style>`);
 
+// Cuadro hemático automatizado y tipos de hemograma. Guías 4 y 5 de Laboratorio Clínico III (Universidad de Córdoba),
+// que citan a Campuzano-Maya (2007), Vives (2006) y Rodak (2007).
+const CHC = {
+  rbc: { n: 'Eritrocitos', max: 250, ref: 'La curva normal es una campana entre 60 y 110 fL, con una cola baja que puede llegar a 200 fL.', col: '#b3263a',
+    m: { normal: ['Normal', [[1, 90, 9]]], micro: ['Muestra 2', [[1, 68, 8]]], macro: ['Muestra 3', [[1, 116, 11]]], doble: ['Muestra 4', [[.55, 70, 7], [.45, 94, 8]]] },
+    q: { normal: 'Curva normal, entre 60 y 110 fL', micro: 'Curva corrida a la izquierda: eritrocitos pequeños (microcitosis)', macro: 'Curva corrida a la derecha: eritrocitos grandes (macrocitosis)', doble: 'Dos picos: dos poblaciones de eritrocitos de distinto tamaño' },
+    x: { doble: 'Dos poblaciones se ven, por ejemplo, después de una transfusión o cuando una anemia ferropénica empieza a responder al hierro. Confírmalo en el extendido.' } },
+  wbc: { n: 'Leucocitos', max: 400, ref: 'Tres curvas: linfocitos de 50 a 100 fL, mononucleares de 100 a 150 fL y granulocitos de 150 a 380 fL.', col: '#5a378f',
+    m: { normal: ['Normal', [[.32, 78, 11], [.08, 125, 12], [.6, 250, 40]]], linfo: ['Muestra 2', [[.66, 78, 11], [.08, 125, 12], [.26, 250, 40]]], neutro: ['Muestra 3', [[.12, 78, 11], [.04, 125, 12], [.84, 260, 42]]] },
+    q: { normal: 'Tres curvas en proporción normal', linfo: 'Curva de linfocitos muy alta: predominio de linfocitos', neutro: 'Curva de granulocitos muy alta: predominio de granulocitos' }, x: {} },
+  plt: { n: 'Plaquetas', max: 30, ref: 'Una curva asimétrica entre 2 y 20 fL.', col: '#2c62a6',
+    m: { normal: ['Normal', [[1, 8.5, 2.6]]], grande: ['Muestra 2', [[1, 13, 4]]] },
+    q: { normal: 'Curva normal, entre 2 y 20 fL', grande: 'Curva corrida a la derecha, con cola después de 20 fL: plaquetas grandes' }, x: { grande: 'Una cola después de 20 fL también puede deberse a agregados de plaquetas o a microcitos que el equipo confunde con plaquetas: por eso se revisa el extendido.' } },
+};
+const ch = { c: 'rbc', m: 'normal', h: null, n: 0, on: 0, resp: {} };
+function gaus() { let u = 0, v = 0; while (!u) u = Math.random(); while (!v) v = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v) }
+function volCel(c, m) { const P = CHC[c].m[m][1]; let r = Math.random(), k = 0; while (k < P.length - 1 && r > P[k][0]) { r -= P[k][0]; k++ } const [, mu, sd] = P[k]; let v = mu + gaus() * sd; if (c === 'plt') v = Math.exp(Math.log(mu) + gaus() * sd / mu); return Math.max(.5, v) }
+function dibujaCH() {
+  const cv = $('#chC'); if (!cv) return; const g = cv.getContext('2d'), W = cv.width, H = cv.height, C = CHC[ch.c], B = 60, h = ch.h;
+  g.clearRect(0, 0, W, H); g.fillStyle = '#fbfaf7'; g.fillRect(0, 0, W, H);
+  const x0 = 50, y0 = H - 34, w = W - 70, hh = H - 70, mx = Math.max(1, ...h);
+  g.strokeStyle = '#ccc'; g.lineWidth = 1; g.beginPath(); g.moveTo(x0, 16); g.lineTo(x0, y0); g.lineTo(x0 + w, y0); g.stroke();
+  g.fillStyle = '#665c78'; g.font = '13px system-ui'; g.textAlign = 'center';
+  const paso = C.max <= 30 ? 5 : C.max <= 250 ? 50 : 100; for (let v = 0; v <= C.max; v += paso) { const x = x0 + v / C.max * w; g.fillText(v, x, y0 + 18); g.beginPath(); g.moveTo(x, y0); g.lineTo(x, y0 + 5); g.stroke() }
+  g.fillText('volumen (fL)', x0 + w / 2, H - 2); g.save(); g.translate(14, (16 + y0) / 2); g.rotate(-Math.PI / 2); g.fillText('número de células', 0, 0); g.restore();
+  if (ch.c === 'wbc') { g.fillStyle = 'rgba(90,55,143,.07)'; [[50, 100], [150, 380]].forEach(([a, b]) => g.fillRect(x0 + a / C.max * w, 16, (b - a) / C.max * w, y0 - 16)) }
+  else { const [a, b] = ch.c === 'rbc' ? [60, 110] : [2, 20]; g.fillStyle = 'rgba(31,122,77,.08)'; g.fillRect(x0 + a / C.max * w, 16, (b - a) / C.max * w, y0 - 16) }
+  g.beginPath(); h.forEach((n, i) => { const x = x0 + (i + .5) / B * w, y = y0 - n / mx * hh; i ? g.lineTo(x, y) : g.moveTo(x, y) }); g.strokeStyle = C.col; g.lineWidth = 3; g.stroke();
+  g.lineTo(x0 + w, y0); g.lineTo(x0, y0); g.closePath(); g.fillStyle = C.col + '33'; g.fill();
+  g.textAlign = 'left'; g.fillStyle = '#251a38'; g.font = '600 14px system-ui'; g.fillText(`${ch.n.toLocaleString('es-CO')} células analizadas`, x0 + 10, 30);
+}
+function pulso(v) { const cv = $('#chP'); if (!cv) return; const g = cv.getContext('2d'), W = cv.width, H = cv.height; const im = g.getImageData(6, 0, W - 6, H); g.fillStyle = '#10141c'; g.fillRect(0, 0, W, H); g.putImageData(im, 0, 0); g.strokeStyle = '#5fe1f0'; g.lineWidth = 2; g.beginPath(); g.moveTo(W - 7, H - 8); g.lineTo(W - 4, H - 8 - Math.min(H - 14, v / CHC[ch.c].max * (H - 14) * 1.4)); g.lineTo(W - 1, H - 8); g.stroke() }
+function corre() {
+  if (ch.on) return; ch.on = 1; const C = CHC[ch.c], B = 60, meta = 6000; let t0 = performance.now();
+  const f = t => { const k = QUIETO ? meta : Math.min(meta - ch.n, Math.max(4, Math.round((t - t0) / 16 * 25))); t0 = t;
+    for (let i = 0; i < k; i++) { const v = volCel(ch.c, ch.m), b = Math.min(B - 1, Math.floor(v / C.max * B)); ch.h[b]++; ch.n++; if (i === 0) pulso(v) }
+    dibujaCH(); if (ch.n < meta && $('#chC')) requestAnimationFrame(f); else { ch.on = 0; ch.fin = 1; chPreg() } };
+  requestAnimationFrame(f);
+}
+function chPreg() {
+  const C = CHC[ch.c], el = $('#chQ'); if (!el) return;
+  el.innerHTML = `<h3>¿Qué muestra este histograma?</h3><div class="ops uno">${mez(Object.keys(C.q)).map(k => `<button class="b" data-k="${k}">${C.q[k]}</button>`).join('')}</div><div class="rs" id="chR" role="status"></div>`;
+  el.querySelector('.ops').onclick = e => { const b = e.target.closest('button'); if (!b) return; const ok = b.dataset.k === ch.m; b.classList.add(ok ? 'si' : 'no'); $('#chR').innerHTML = ok ? `<p>Correcto. ${C.x[ch.m] || ''}</p>` : '<p>No. Compara la curva con la zona verde, que marca el rango normal.</p>'; if (ok) ch.resp[ch.c + ch.m] = 1 };
+}
+function cuadroH() {
+  const C = CHC[ch.c]; ch.h = Array(60).fill(0); ch.n = 0; ch.on = 0; ch.fin = 0;
+  $('#chm').innerHTML = `<h2>Cuadro hemático automatizado</h2>
+  <div class="card nteo"><p>Los analizadores cuentan miles de células en segundos y además miden su tamaño. Usan tres tecnologías, solas o combinadas:</p>
+  <ul><li><b>Impedancia (principio Coulter).</b> Las células no conducen la corriente: cuando una pasa por el orificio de apertura entre dos electrodos, la resistencia cambia y se produce un pulso. El número de pulsos da el número de células y la altura de cada pulso, su volumen. Con eso se arma el histograma.</li>
+  <li><b>Dispersión de la luz.</b> Un láser ilumina las células una por una. La luz que sigue de frente (FSC) indica el tamaño y la que sale de lado (SSC), la complejidad interna. Es la base del diferencial de leucocitos en 5 partes.</li>
+  <li><b>Citometría de flujo fluorescente.</b> Suma colorantes fluorescentes, por ejemplo para el ARN: así se cuentan los reticulocitos y las plaquetas reticuladas.</li></ul></div>
+  ${VIDEO.coulter ? figV('coulter') : ''}
+  <h3 style="margin-top:16px">Arma un histograma de volúmenes</h3>
+  <div class="seg" id="chT">${Object.entries(CHC).map(([k, c]) => `<button class="b ${k === ch.c ? 'on' : ''}" data-c="${k}">${c.n}</button>`).join('')}</div>
+  <div class="seg" id="chM">${Object.entries(C.m).map(([k, v]) => `<button class="b ${k === ch.m ? 'on' : ''}" data-m="${k}">${v[0]}</button>`).join('')}</div>
+  <div class="card"><div class="dos nd"><div><canvas id="chC" width="640" height="340" style="width:100%;height:auto" role="img" aria-label="Histograma de volúmenes de ${C.n.toLowerCase()}"></canvas>
+  <p class="m">${C.ref} La zona sombreada marca el rango normal.</p></div>
+  <div><p class="m">Pulsos en el orificio de apertura</p><canvas id="chP" width="320" height="90" style="width:100%;height:auto;border-radius:8px;background:#10141c" aria-hidden="true"></canvas>
+  <button class="b p" id="chG" style="margin-top:10px">Analizar la muestra</button><div id="chQ"></div></div></div></div>
+  <p class="m">Los analizadores más completos también dan dispersogramas (por ejemplo, volumen contra dispersión del láser) para separar neutrófilos, eosinófilos, basófilos, linfocitos y monocitos. Pruébalo en el citómetro virtual.</p>
+  <div class="seg"><button class="b" id="chCit">Ir al citómetro virtual</button><button class="b" id="chTip">Ver los tipos de hemograma</button></div>
+  <p class="src">Fuente: Laboratorio Clínico III (Hematología), Universidad de Córdoba, Guías 4 y 5. Cuadro hemático automatizado, con base en Campuzano-Maya (2007), Vives (2006) y Rodak (2007). Las muestras son simuladas.</p>`;
+  $$('#chm video[data-vid]').forEach(v => v.src = urlV(v.dataset.vid));
+  const pg = $('#chP').getContext('2d'); pg.fillStyle = '#10141c'; pg.fillRect(0, 0, 320, 90); dibujaCH();
+  $('#chT').onclick = e => { const b = e.target.closest('button'); if (b && !ch.on) { ch.c = b.dataset.c; ch.m = 'normal'; cuadroH() } };
+  $('#chM').onclick = e => { const b = e.target.closest('button'); if (b && !ch.on) { ch.m = b.dataset.m; cuadroH() } };
+  $('#chG').onclick = () => { if (ch.fin) { ch.h = Array(60).fill(0); ch.n = 0; ch.fin = 0; $('#chQ').innerHTML = '' } corre() };
+  $('#chCit').onclick = acti('cit');
+  $('#chTip').onclick = () => { ver('hgr'); hemogramas() };
+}
+// [nombre, I..VI] según la Guía 4
+const HGP = [['Hemoglobina, hematocrito y recuento de eritrocitos', 1, 1, 1, 1, 1, 1], ['Índices eritrocitarios (VCM, HCM, CHCM)', 1, 1, 1, 1, 1, 1], ['Recuento total y diferencial de leucocitos', 1, 1, 1, 1, 1, 1],
+  ['Recuento de plaquetas', 0, 1, 1, 1, 1, 1], ['Ancho de distribución de los eritrocitos (ADE)', 0, 0, 0, 1, 1, 1], ['Índices plaquetarios (VMP, ADP, plaquetocrito)', 0, 0, 0, 0, 1, 1],
+  ['Reticulocitos, índices reticulocitarios y hemoglobina reticulocitaria', 0, 0, 0, 0, 0, 1], ['Plaquetas reticuladas', 0, 0, 0, 0, 0, 1]];
+const HGM = ['Manual', 'Manual', 'Semiautomático para plaquetas, morfología manual', 'Electrónico y morfología manual', 'Electrónico y morfología manual', 'Electrónico y morfología manual'];
+const ROM = ['I', 'II', 'III', 'IV', 'V', 'VI'];
+const hg = { t: null, q: null };
+function hemogramas() {
+  if (!hg.q) { const t = Math.floor(Math.random() * 6); hg.q = { t, p: HGP.filter(r => r[t + 1]).map(r => r[0]) } }
+  $('#hgr').innerHTML = `<h2>Hemogramas tipo I a VI</h2>
+  <div class="card nteo"><p>En Colombia se reconocen seis tipos de hemograma, definidos por la Sociedad Colombiana de Patología Clínica y acogidos por el Ministerio en la clasificación CUPS. Cambian según el método y cuántos parámetros traen: los tipos I y II son manuales y del III al VI usan autoanalizadores, cada vez más completos. Ninguno incluye la sedimentación.</p>
+  <p>El extendido de sangre periférica hace parte de los tipos I a IV. En los tipos V y VI se hace según las alarmas del equipo y lo que pida el médico.</p></div>
+  <p class="m">Toca un tipo para resaltar lo que incluye.</p>
+  <div class="card" style="overflow-x:auto"><table class="itab htab"><thead><tr><th>Parámetro</th>${ROM.map((r, i) => `<th><button class="b ${hg.t === i ? 'on' : ''}" data-t="${i}">Tipo ${r}</button></th>`).join('')}</tr></thead>
+  <tbody>${HGP.map(r => `<tr><th scope="row">${r[0]}</th>${r.slice(1).map((v, i) => `<td class="${hg.t === i ? 'col' : ''} ${v ? 'si' : ''}">${v ? '✓' : ''}</td>`).join('')}</tr>`).join('')}
+  <tr><th scope="row">Método</th>${HGM.map((m, i) => `<td class="${hg.t === i ? 'col' : ''}" style="font-size:13px">${m}</td>`).join('')}</tr></tbody></table></div>
+  <div class="card" style="margin-top:16px"><h3>¿Qué tipo de hemograma es?</h3><p>Trae: ${hg.q.p.join('; ')}. Método: ${HGM[hg.q.t].toLowerCase()}.</p>
+  <div class="ops" id="hgO" style="grid-template-columns:repeat(3,1fr)">${ROM.map((r, i) => `<button class="b" data-i="${i}">Tipo ${r}</button>`).join('')}</div><div class="rs" id="hgR" role="status"></div></div>
+  <p class="src">Fuente: Laboratorio Clínico III (Hematología), Universidad de Córdoba, Guía 4. Cuadro hemático automatizado, que cita a <a href="https://www.medigraphic.com/pdfs/medlab/myl-2008/myl083-4c.pdf" target="_blank" rel="noopener">Campuzano-Maya (Medicina & Laboratorio)</a>; Hematología I, Guía 10 (extendido en los tipos I a VI).</p>`;
+  $('#hgr thead').onclick = e => { const b = e.target.closest('button'); if (b) { hg.t = hg.t === +b.dataset.t ? null : +b.dataset.t; hemogramas() } };
+  $('#hgO').onclick = e => { const b = e.target.closest('button'); if (!b) return; const ok = +b.dataset.i === hg.q.t; b.classList.add(ok ? 'si' : 'no');
+    $('#hgR').innerHTML = ok ? '<p>Correcto.</p><button class="b p" id="hgN">Otra pregunta</button>' : '<p>No. Revisa qué parámetros trae y con qué método.</p>'; if (ok) $('#hgN').onclick = () => { hg.q = null; hemogramas() } };
+}
+document.head.insertAdjacentHTML('beforeend', `<style>
+.htab th,.htab td{font-size:14px;text-align:center}.htab tbody th{text-align:left;font-weight:500}.htab td.si{color:var(--ok);font-weight:700;font-size:17px}.htab .col{background:var(--vio2)}.htab thead .b{min-height:34px;padding:4px 8px}
+#chm ul{margin:6px 0 0;padding-left:20px}#chm li{margin:6px 0}
+</style>`);
+
 /* ---------- portada y secciones: el menú que lleva a cada vista ---------- */
 // Cada tema: [título, subtítulo, imagen, acción]. Sin acción = candado (próximamente).
 // Imagen: clave de PORT (portadas e imágenes de Flow) o de IMG (fotos reales).
@@ -1775,10 +1875,10 @@ const SECC = [
       ['VSG manual', 'Simulador: Westergren y Wintrobe', 'sec-lab', () => { ver('vsg'); vsg() }],
     ]],
     ['Automatización e informe', [
-      ['Cuadro hemático automatizado', 'Cómo funciona, histogramas y alarmas', 'sec-lab'],
+      ['Cuadro hemático automatizado', 'Teoría, video e histogramas', 'p-citom', () => { ver('chm'); cuadroH() }],
       ['Cómo funciona la citometría', 'Animación y video', 'p-citom', mL(4)],
       ['Citómetro virtual', 'Actividad', 'p-citom', acti('cit')],
-      ['Hemogramas tipo I a VI', 'Tabla interactiva', 'sec-lab'],
+      ['Hemogramas tipo I a VI', 'Tabla interactiva y preguntas', 'sec-lab', () => { ver('hgr'); hemogramas() }],
       ['Reporte del extendido', 'Plantilla para llenar', 'p-frotis'],
     ]],
     ['Microscopio', [['Microscopio virtual', 'Enfoca, cambia el objetivo y cuenta', 'c00', prep('normal')]]],
@@ -1876,7 +1976,7 @@ function irA() {
 addEventListener('hashchange', irA);
 
 mapa();teo();act();ficha();oms();clin();prac();ponCaso('normal');irA();
-window.__sim={SECC,temas,ver,nu,neu,NEU,ix,ind,vs,vsg,rt,reti,FV,st,campos,OBJ,cl,te,ac,LEC,LINEA,PT,BL,abreT,cuadro,paso};
+window.__sim={SECC,temas,ver,nu,neu,NEU,ix,ind,vs,vsg,rt,reti,ch,cuadroH,hg,hemogramas,CHC,FV,st,campos,OBJ,cl,te,ac,LEC,LINEA,PT,BL,abreT,cuadro,paso};
 })();
 </script>
 <script>
