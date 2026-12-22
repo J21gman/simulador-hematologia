@@ -1,5 +1,5 @@
 // Guarda todo el simulador para que abra sin internet. construir.mjs pone la versión y la lista.
-const C = 'hema-20d7949f9f', L = ["./","medula.mp4","sano.mp4","leuc.mp4","frotis.mp4","aceite.mp4","citom.mp4","fibrina.mp4","mega.mp4","fresca.mp4","coagulo.mp4","neubauer.mp4","coulter.mp4","icono-192.png","icono-512.png","icono-lleno-512.png","manifest.webmanifest"];
+const C = 'hema-4e30b5328b', L = ["./","medula.mp4","sano.mp4","leuc.mp4","frotis.mp4","aceite.mp4","citom.mp4","fibrina.mp4","mega.mp4","fresca.mp4","coagulo.mp4","neubauer.mp4","coulter.mp4","icono-192.png","icono-512.png","icono-lleno-512.png","manifest.webmanifest"];
 self.addEventListener('install', e => e.waitUntil(caches.open(C).then(c => c.addAll(L.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x.startsWith('hema-') && x !== C).map(x => caches.delete(x)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {
