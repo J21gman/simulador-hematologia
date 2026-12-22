@@ -193,6 +193,10 @@ body.osc{background:#120f18;color:#f1edf7}body.osc main.w{padding-top:0}
 <section id="ttp" class="hide"></section>
 <section id="abo" class="hide"></section>
 <section id="ptr" class="hide"></section>
+<section id="csc" class="hide"></section>
+<section id="sgr" class="hide"></section>
+<section id="cis" class="hide"></section>
+<section id="cbs" class="hide"></section>
 </main>
 <dialog id="zoom"><img alt=""><p></p><button class="b">Cerrar</button></dialog>
 <script>
@@ -2122,6 +2126,145 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 #ptr .pos{color:#b3263a}#inr label,#ttp label{display:inline-block;margin:6px 8px 6px 0}
 </style>`);
 
+// ---------- Cascada: qué prueba se alarga con cada déficit (modelo clásico, Guías 13 y 14) ----------
+const FAC = [
+  ['XII', 'int'], ['XI', 'int'], ['IX', 'int'], ['VIII', 'int'], ['VII', 'ext'], ['X', 'com'], ['V', 'com'], ['II (protrombina)', 'com'], ['I (fibrinógeno)', 'fib'], ['XIII', 'xiii'],
+];
+const VIA = { int: [0, 1, 0], ext: [1, 0, 0], com: [1, 1, 0], fib: [1, 1, 1], xiii: [0, 0, 0] };
+const VTX = {
+  int: 'Está en la vía intrínseca: se alarga el TTPa y el TP queda normal.',
+  ext: 'Es el único factor de la vía extrínseca: se alarga el TP y el TTPa queda normal.',
+  com: 'Está en la vía común: se alargan el TP y el TTPa.',
+  fib: 'El fibrinógeno es el sustrato final: si falta mucho, se alargan el TP, el TTPa y el tiempo de trombina.',
+  xiii: 'El factor XIII estabiliza la fibrina después de formado el coágulo: el TP, el TTPa y el tiempo de trombina salen normales. Se estudia con la solubilidad del coágulo en urea.',
+};
+const cs = { m: 0, q: null };
+function cascadaP() {
+  const pr = ['TP', 'TTPa', 'Tiempo de trombina'];
+  let h;
+  if (cs.m === 0) {
+    const f = cs.sel ?? null, r = f !== null ? VIA[FAC[f][1]] : null;
+    h = `<div class="card"><p>Toca un factor para simular su déficit y ver qué pruebas se alargan. Es el modelo clásico, que sirve para leer el TP y el TTPa en el tubo; en el cuerpo la coagulación ocurre sobre las células (iniciación, amplificación y propagación).</p>
+    <div class="seg" id="csF">${FAC.map(([n], i) => `<button class="b ${i === f ? 'on' : ''}" data-i="${i}">Factor ${n}</button>`).join('')}</div>
+    ${f !== null ? `<div class="tw"><table class="itab"><thead><tr>${pr.map(p => `<th>${p}</th>`).join('')}</tr></thead><tbody><tr>${r.map(v => `<td>${v ? '<b class="pos">Prolongado</b>' : 'Normal'}</td>`).join('')}</tr></tbody></table></div><p>${VTX[FAC[f][1]]}${['II (protrombina)', 'VII', 'IX', 'X'].includes(FAC[f][0]) ? ' Es un factor dependiente de la vitamina K.' : ''}${FAC[f][0] === 'XII' ? ' Su déficit alarga el TTPa pero no produce sangrado.' : ''}</p>` : ''}</div>`;
+  } else {
+    if (!cs.q) cs.q = mez([...FAC.keys()])[0];
+    const r = VIA[FAC[cs.q][1]];
+    h = `<div class="card"><p>Un paciente tiene déficit aislado de un factor y estos resultados:</p><div class="tw"><table class="itab"><thead><tr>${pr.map(p => `<th>${p}</th>`).join('')}</tr></thead><tbody><tr>${r.map(v => `<td>${v ? '<b class="pos">Prolongado</b>' : 'Normal'}</td>`).join('')}</tr></tbody></table></div>
+    <h3>¿Qué grupo de factores puede faltar?</h3><div class="ops uno" id="csQ">${[['int', 'XII, XI, IX u VIII (vía intrínseca)'], ['ext', 'VII (vía extrínseca)'], ['com', 'X, V o II (vía común)'], ['fib', 'Fibrinógeno'], ['xiii', 'XIII']].map(([v, t]) => `<button class="b" data-v="${v}">${t}</button>`).join('')}</div><div class="rs" id="csR" role="status"></div></div>`;
+  }
+  $('#csc').innerHTML = `<h2>Cascada de la coagulación: práctica</h2><div class="seg" id="csS"><button class="b ${cs.m === 0 ? 'on' : ''}" data-i="0">1. Explora los déficits</button><button class="b ${cs.m === 1 ? 'on' : ''}" data-i="1">2. Ponte a prueba</button></div>${h}
+  <p class="src">Fuente: Hematología II, Universidad de Córdoba, Guía 13 (TP) y Guía 14 (TTPa); Fisiología de la hemostasia (material de clase). El modelo celular es de Hoffman y Monroe (2001).</p>`;
+  $('#csS').onclick = e => { const b = e.target.closest('button'); if (b) { cs.m = +b.dataset.i; cascadaP() } };
+  if (cs.m === 0) $('#csF').onclick = e => { const b = e.target.closest('button'); if (b) { cs.sel = +b.dataset.i; cascadaP() } };
+  else $('#csQ').onclick = e => { const b = e.target.closest('button'); if (!b) return; const v = b.dataset.v, k = FAC[cs.q][1], ok = v === k || (VIA[v] + '' === VIA[k] + ''); b.classList.add(ok ? 'si' : 'no');
+    $('#csR').innerHTML = `<p>${ok ? 'Correcto' : 'No'}: era el factor ${FAC[cs.q][0]}. ${VTX[k]}</p><button class="b p" id="csN">Otro</button>`; $('#csN').onclick = () => { let n; do n = Math.floor(Math.random() * FAC.length); while (n === cs.q); cs.q = n; cascadaP() } };
+}
+PRAC.cascada = () => { ver('csc'); cascadaP() };
+
+// ---------- Tiempo de sangría de Ivy y prueba del torniquete (Guía 12, Hematología I) ----------
+// Ivy: 40 mmHg, secar cada 30 s sin tocar la herida; normal hasta 6 u 8 min, patológico más de 10, grave más de 20.
+// Torniquete: 80 mmHg durante 5 min; normal de 0 a 10 petequias.
+const sg = { m: 0, t: 0, fin: 0, man: [], err: 0 };
+function sgCaso() { sg.fin = mez([3.5, 4.5, 5.5, 7, 12, 16])[0] * 60; sg.t = 0; sg.man = []; sg.err = 0; sg.listo = 0; sg.pet = mez([3, 6, 9, 18, 35, 70])[0] }
+function sangriaP() {
+  if (!sg.fin) sgCaso();
+  let h;
+  if (sg.m === 0) {
+    const chk = ['Tensiómetro en el tercio superior del brazo a 40 mmHg', 'Zona del antebrazo sin venas, cicatrices ni hematomas, desinfectada', 'Incisión de 1 mm de profundidad por 1 cm de largo; arranca el cronómetro'];
+    sg.c = sg.c || [];
+    const listo = chk.every((_, i) => sg.c[i]);
+    h = `<div class="card"><h3>Antes de empezar</h3><p>Verifica primero el recuento de plaquetas: si están bajas, la sangría sale larga por falta de plaquetas y no dice nada de su función.</p>${chk.map((t, i) => `<label style="display:block;margin:6px 0"><input type="checkbox" data-i="${i}" ${sg.c[i] ? 'checked' : ''}> ${t}</label>`).join('')}</div>
+    ${listo ? `<div class="card"><p>Cada vez que toques <b>Secar con papel filtro</b> pasan 30 segundos. Seca suave junto a la gota, sin tocar los bordes de la herida, y detén la prueba cuando el papel ya no se manche.</p>
+    <div class="papel">${sg.man.map(m => m > .02 ? `<span style="width:${6 + m * 28}px;height:${6 + m * 28}px;opacity:${.3 + m * .7}"></span>` : '<span class="vac"></span>').join('')}</div>
+    <p style="font-size:20px">Tiempo: <b>${Math.floor(sg.t / 60)} min ${sg.t % 60 ? '30 s' : '00 s'}</b></p>
+    <div class="seg"><button class="b p" id="sgS">Secar con papel filtro</button><button class="b" id="sgP">Ya no mancha: detener</button></div><div class="rs" id="sgR" role="status"></div></div>` : ''}`;
+  } else {
+    h = `<div class="card"><p>Inflaste el tensiómetro a 80 mmHg durante 5 minutos, lo retiraste y a los pocos minutos revisaste el antebrazo y la mano. Cuenta lo que ves:</p>
+    ${brazo(sg.pet)}<h3>¿Cómo lo informas?</h3><div class="ops uno" id="sgO">${['Normal (0 a 10 petequias)', '1+ algunas petequias en la parte anterior del antebrazo', '2+ abundantes en la parte anterior del antebrazo', '3+ múltiples en todo el brazo y el dorso de la mano'].map((t, i) => `<button class="b" data-i="${i}">${t}</button>`).join('')}</div><div class="rs" id="sgR" role="status"></div></div>`;
+  }
+  $('#sgr').innerHTML = `<h2>Sangría y torniquete: práctica</h2><div class="seg" id="sgM"><button class="b ${sg.m === 0 ? 'on' : ''}" data-i="0">1. Tiempo de sangría de Ivy</button><button class="b ${sg.m === 1 ? 'on' : ''}" data-i="1">2. Prueba del torniquete</button></div>${h}
+  <p class="src">Fuente: Hematología I, Universidad de Córdoba, Guía 12. Tiempo de sangría, retracción del coágulo y prueba del torniquete. El brazo y los tiempos son simulados.</p>`;
+  $('#sgM').onclick = e => { const b = e.target.closest('button'); if (b) { sg.m = +b.dataset.i; sangriaP() } };
+  if (sg.m === 0) {
+    $$('#sgr input[type=checkbox]').forEach(c => c.onchange = () => { sg.c[+c.dataset.i] = c.checked; sangriaP() });
+    const s = $('#sgS'); if (!s) return;
+    s.onclick = () => { sg.t += 30; sg.man.push(Math.max(0, 1 - sg.t / sg.fin)); sangriaP() };
+    $('#sgP').onclick = () => { const real = sg.fin, t = sg.t, ok = Math.abs(t - real) <= 30, m = real / 60;
+      $('#sgR').innerHTML = `<p>${ok ? 'Bien' : t < real ? 'Lo detuviste antes: el papel todavía se manchaba' : 'Lo detuviste tarde: ya no manchaba desde antes'}. La sangría de este paciente fue de <b>${String(m).replace('.', ',')} minutos</b>.</p><p>${m <= 8 ? 'Normal: hasta 6 u 8 minutos.' : m <= 10 ? 'Límite.' : m <= 20 ? 'Prolongada (más de 10 minutos): piensa en trombocitopenia, von Willebrand, un defecto funcional de las plaquetas o ácido acetilsalicílico.' : 'Grave (más de 20 minutos).'}</p><button class="b p" id="sgN">Otro paciente</button>`;
+      $('#sgN').onclick = () => { sgCaso(); sangriaP() } };
+  } else {
+    $('#sgO').onclick = e => { const b = e.target.closest('button'); if (!b) return; const p = sg.pet, bien = p <= 10 ? 0 : p <= 20 ? 1 : p <= 40 ? 2 : 3, ok = +b.dataset.i === bien; b.classList.add(ok ? 'si' : 'no');
+      $('#sgR').innerHTML = `<p>${ok ? 'Correcto' : 'No'}: había unas ${p} petequias. ${bien ? 'Más de 10 indica fragilidad capilar aumentada o defecto de plaquetas.' : 'De 0 a 10 es normal.'} (Las cruces son por apreciación; aquí la simulación las reparte por cantidad.)</p><button class="b p" id="sgN">Otro brazo</button>`;
+      $('#sgN').onclick = () => { sgCaso(); sangriaP() } };
+  }
+}
+function brazo(n) {
+  let s = 0; const r = () => (s = (s * 9301 + 49297 + n) % 233280) / 233280, P = [];
+  for (let i = 0; i < n; i++) { const enMano = n > 30 && i % 4 === 0; P.push(enMano ? [230 + r() * 70, 60 + r() * 50] : [40 + r() * (n > 20 ? 190 : 120), 62 + r() * 42]) }
+  return `<svg viewBox="0 0 330 160" style="width:100%;max-width:520px" role="img" aria-label="Antebrazo con ${n} petequias"><path d="M10 60 Q120 50 225 58 L240 52 Q300 40 318 70 Q325 95 300 112 Q270 125 240 112 L225 106 Q120 112 10 104Z" fill="#f0c7a8" stroke="#c99a7a" stroke-width="2"/>
+  <rect x="2" y="50" width="22" height="62" rx="4" fill="#5a6b80" opacity=".5"/>${P.map(([x, y]) => `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="1.9" fill="#a3122c"/>`).join('')}</svg>`;
+}
+PRAC.sangria = () => { ver('sgr'); sangriaP() };
+
+// ---------- Puntaje ISTH para CID manifiesta (material de clase: Popescu et al., Blood 2022) ----------
+const IS = [
+  ['Recuento de plaquetas', [['Más de 100 × 10⁹/L', 0], ['50 a 100 × 10⁹/L', 1], ['Menos de 50 × 10⁹/L', 2]]],
+  ['Prolongación del TP frente al control', [['Menos de 3 s', 0], ['3 a 6 s', 1], ['Más de 6 s', 2]]],
+  ['Dímero D o PDF', [['Sin aumento', 0], ['Aumento moderado', 2], ['Aumento fuerte', 3]]],
+  ['Fibrinógeno', [['Más de 1,0 g/L', 0], ['Menos de 1,0 g/L', 1]]],
+];
+const CIC = [
+  { t: 'Mujer de 34 años con desprendimiento de placenta.', v: ['38 × 10⁹/L', '8 s más que el control', 'aumento fuerte', '0,8 g/L'], i: [2, 2, 2, 1] },
+  { t: 'Hombre de 60 años con sepsis por neumonía.', v: ['85 × 10⁹/L', '2,5 s más que el control', 'aumento moderado', '2,9 g/L'], i: [1, 0, 1, 0] },
+  { t: 'Paciente de 22 años con leucemia promielocítica aguda al diagnóstico.', v: ['22 × 10⁹/L', '4 s más que el control', 'aumento fuerte', '0,6 g/L'], i: [2, 1, 2, 1] },
+  { t: 'Hombre de 45 años politraumatizado.', v: ['120 × 10⁹/L', '1 s más que el control', 'sin aumento', '3,4 g/L'], i: [0, 0, 0, 0] },
+];
+const ci = { c: 0, sel: [] };
+function cidP() {
+  const C = CIC[ci.c];
+  $('#cis').innerHTML = `<h2>Puntaje ISTH de CID: práctica</h2>
+  <div class="card"><p><b>${C.t}</b> Solo se aplica el puntaje si hay una enfermedad de base que se asocia a CID.</p><p>Resultados: plaquetas ${C.v[0]}; TP ${C.v[1]}; dímero D con ${C.v[2]}; fibrinógeno ${C.v[3]}.</p>
+  ${IS.map(([n, o], j) => `<p class="m" style="margin:10px 0 4px">${n}</p><div class="seg" data-j="${j}">${o.map(([t, p], i) => `<button class="b ${ci.sel[j] === i ? 'on' : ''}" data-i="${i}">${t} (${p})</button>`).join('')}</div>`).join('')}
+  <button class="b p" id="ciK" style="margin-top:12px">Calcular</button><div class="rs" id="ciR" role="status"></div></div>
+  <p class="src">Fuente: Popescu, Lupu y Lupu, Blood 2022 (artículo de CID del material de clase), con el puntaje de Taylor et al., ISTH 2001. Los casos son inventados para practicar.</p>`;
+  $$('#cis .seg').forEach(s => s.onclick = e => { const b = e.target.closest('button'); if (b) { ci.sel[+s.dataset.j] = +b.dataset.i; cidP() } });
+  $('#ciK').onclick = () => {
+    if (ci.sel.filter(x => x !== undefined).length < 4) { $('#ciR').innerHTML = '<p>Elige una opción en cada fila.</p>'; return }
+    const pts = ci.sel.reduce((a, i, j) => a + IS[j][1][i][1], 0), real = C.i.reduce((a, i, j) => a + IS[j][1][i][1], 0), mal = ci.sel.map((x, j) => x !== C.i[j] ? IS[j][0] : null).filter(Boolean);
+    $('#ciR').innerHTML = `<p>Tu puntaje: <b>${pts}</b>. ${mal.length ? `Revisa: ${mal.join(', ')}. El puntaje correcto es ${real}.` : 'Clasificaste bien cada parámetro.'}</p><p>${real >= 5 ? 'Con 5 o más es compatible con CID manifiesta: se repite el cálculo cada día.' : 'Con menos de 5 no la confirma, pero puede ser una CID no manifiesta: se repite en uno o dos días.'}</p><button class="b p" id="ciN">Otro caso</button>`;
+    $('#ciN').onclick = () => { ci.c = (ci.c + 1) % CIC.length; ci.sel = []; cidP() };
+  };
+}
+PRAC.cidt = () => { ver('cis'); cidP() };
+
+// ---------- Prueba de antiglobulina directa: el lavado y las células control (Guía 7, Hematología II) ----------
+// Lavar 3 veces con salina; si es negativa, agregar células control de Coombs: deben aglutinar o la prueba no es válida.
+const cb = { c: null };
+function coombsP() {
+  if (!cb.c) cb.c = { pos: Math.random() < .5, lav: 0, fase: 0 };
+  const C = cb.c, neut = C.lav < 3, lect = C.pos && !neut;
+  let h = `<div class="card"><p>Prueba de antiglobulina directa: eritrocitos del paciente, que pueden venir sensibilizados in vivo. Primero se lavan para quitar las proteínas libres del suero, que neutralizarían el reactivo de Coombs.</p>
+  <div class="hrow">${aglut(0, `Lavados: ${C.lav}`)}</div>`;
+  if (C.fase === 0) h += `<div class="seg"><button class="b" id="cbL">Lavar con salina</button><button class="b p" id="cbA">Agregar el reactivo de Coombs y centrifugar</button></div></div>`;
+  else {
+    h += `<p>Leíste el tubo después del reactivo de Coombs:</p><div class="hrow">${aglut(lect, 'Paciente + Coombs')}</div>`;
+    if (C.fase === 1) h += lect ? `<p>Es positiva: hay eritrocitos sensibilizados in vivo (por ejemplo, anemia hemolítica autoinmune, reacción transfusional o enfermedad hemolítica del recién nacido).</p><button class="b p" id="cbN">Otro paciente</button></div>` : `<p>Salió negativa. Antes de informarla, ¿qué haces?</p><div class="ops uno" id="cbO"><button class="b" data-v="0">Informarla negativa</button><button class="b" data-v="1">Agregar células control de Coombs y centrifugar</button></div><div class="rs" id="cbR" role="status"></div></div>`;
+    else h += `<div class="hrow">${aglut(!neut, 'Células control')}</div><p>${neut ? '<b>Las células control no aglutinaron: la prueba no es válida.</b> Con solo ' + C.lav + ' lavado' + (C.lav === 1 ? '' : 's') + ' quedó suero que neutralizó el reactivo. Repite con 3 lavados.' : 'Las células control aglutinaron: el reactivo funcionaba y la prueba es <b>negativa de verdad</b>.'}</p><button class="b p" id="cbN">${neut ? 'Repetir' : 'Otro paciente'}</button></div>`;
+  }
+  $('#cbs').innerHTML = `<h2>Prueba de antiglobulina: práctica</h2>${h}<p class="src">Fuente: Hematología II, Universidad de Córdoba, Guía 7. Prueba de antiglobulina. Los tubos son dibujos simulados.</p>`;
+  const q = id => $('#' + id);
+  if (q('cbL')) q('cbL').onclick = () => { C.lav++; coombsP() };
+  if (q('cbA')) q('cbA').onclick = () => { C.fase = 1; coombsP() };
+  if (q('cbO')) q('cbO').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.v === '1') { C.fase = 2; coombsP() } else { b.classList.add('no'); q('cbR').innerHTML = '<p>No. Todo negativo en fase de Coombs se comprueba con células control de Coombs: si no aglutinan, el reactivo se neutralizó o falló.</p>' } };
+  if (q('cbN')) q('cbN').onclick = () => { if (C.fase === 2 && neut) { C.lav = 0; C.fase = 0 } else cb.c = null; coombsP() };
+}
+PRAC.coombs = () => { ver('cbs'); coombsP() };
+document.head.insertAdjacentHTML('beforeend', `<style>
+.papel{display:flex;flex-wrap:wrap;align-items:center;gap:8px;min-height:60px;padding:10px;background:#fbfaf6;border:1px dashed #c9c2b0;border-radius:10px}.papel span{display:inline-block;border-radius:50%;background:#b3263a}.papel .vac{width:14px;height:14px;background:none;border:1px dashed #c9c2b0}
+#csc .pos,#cis .pos{color:#b3263a}
+</style>`);
+
 /* ---------- portada y secciones: el menú que lleva a cada vista ---------- */
 // Cada tema: [título, subtítulo, imagen, acción]. Sin acción = candado (próximamente).
 // Imagen: clave de PORT (portadas e imágenes de Flow) o de IMG (fotos reales).
@@ -2215,19 +2358,19 @@ const SECC = [
     ['Hemostasia', [
       ['Hemostasia primaria', T2.hprim ? 'Teoría' : 'Vaso, endotelio y plaquetas', 'p-mega', T2.hprim ? fT('hprim') : null],
       ['Función plaquetaria', T2.fplaq ? 'Teoría' : 'Adhesión, activación y agregación', 'p-mega', T2.fplaq ? fT('fplaq') : null],
-      ['Cascada de la coagulación', T2.cascada ? 'Teoría' : 'Simulador del modelo clásico y el celular', 'p-fibrina', T2.cascada ? fT('cascada') : null],
+      ['Cascada de la coagulación', T2.cascada ? 'Teoría y práctica' : 'Simulador del modelo clásico y el celular', 'p-fibrina', T2.cascada ? fT('cascada') : null],
       ['Control de la coagulación', T2.control ? 'Teoría' : 'Inhibidores plasmáticos', 'p-fibrina', T2.control ? fT('control') : null],
       ['Fibrinólisis y dímero D', T2.fibrin ? 'Teoría' : 'Teoría y video', 'p-fibrina', T2.fibrin ? fT('fibrin') : null],
     ]],
     ['Pruebas de coagulación', [
-      ['Sangría, retracción del coágulo y torniquete', T2.sangria ? 'Teoría' : 'Simulador', 'sec-lab', T2.sangria ? fT('sangria') : null],
+      ['Sangría, retracción del coágulo y torniquete', T2.sangria ? 'Teoría y práctica' : 'Simulador', 'sec-lab', T2.sangria ? fT('sangria') : null],
       ['Tiempo de protrombina e INR', T2.tp ? 'Teoría y práctica' : 'Calculadora de INR', 'sec-lab', T2.tp ? fT('tp') : null],
       ['Tiempo de tromboplastina parcial activado', T2.ttpa ? 'Teoría y práctica' : 'Simulador', 'sec-lab', T2.ttpa ? fT('ttpa') : null],
       ['Dímero D', T2.dimd ? 'Teoría' : 'Teoría', 'sec-lab', T2.dimd ? fT('dimd') : null],
     ]],
     ['Trastornos', [
       ['Hemofilia A y B', T2.hemofilia ? 'Teoría' : 'Lineamientos del Ministerio de Salud 2025', 'p-fibrina', T2.hemofilia ? fT('hemofilia') : null],
-      ['Coagulación intravascular diseminada', T2.cidt ? 'Teoría' : 'Teoría y caso', 'p-fibrina', T2.cidt ? fT('cidt') : null],
+      ['Coagulación intravascular diseminada', T2.cidt ? 'Teoría y práctica' : 'Teoría y caso', 'p-fibrina', T2.cidt ? fT('cidt') : null],
       ['Trombosis', T2.trombosis ? 'Teoría' : 'Teoría y caso', 'p-fibrina', T2.trombosis ? fT('trombosis') : null],
       ['LPA: por qué sangra', 'Animación y video', 'p-fibrina', mL(5)],
     ]],
@@ -2235,7 +2378,7 @@ const SECC = [
       ['Normativa colombiana', T2.norma ? 'Teoría' : 'Decreto 1571 de 1993 y resoluciones vigentes', 'p-sangre', T2.norma ? fT('norma') : null],
       ['Selección de donantes', T2.donantes ? 'Teoría' : 'Lineamiento del INS', 'p-sangre', T2.donantes ? fT('donantes') : null],
       ['Hemoclasificación ABO y Rh', T2.abo ? 'Teoría y práctica' : 'Simulador', 'p-sangre', T2.abo ? fT('abo') : null],
-      ['Prueba de antiglobulina', T2.coombs ? 'Teoría' : 'Coombs directo e indirecto', 'p-sangre', T2.coombs ? fT('coombs') : null],
+      ['Prueba de antiglobulina', T2.coombs ? 'Teoría y práctica' : 'Coombs directo e indirecto', 'p-sangre', T2.coombs ? fT('coombs') : null],
       ['Pruebas pretransfusionales', T2.pretrans ? 'Teoría y práctica' : 'Simulador', 'p-sangre', T2.pretrans ? fT('pretrans') : null],
       ['Componentes sanguíneos y su uso', T2.compon ? 'Teoría' : 'Guía de práctica clínica del Ministerio', 'p-sangre', T2.compon ? fT('compon') : null],
     ]],
@@ -2275,7 +2418,7 @@ function irA() {
 addEventListener('hashchange', irA);
 
 mapa();teo();act();ficha();oms();clin();prac();ponCaso('normal');irA();
-window.__sim={T2,ficha2,PRAC,rp,reporteP,tp,inr,tt,TTC,ttpa,hc,hemoc,ptx,PTC,pretrans,SECC,temas,ver,nu,neu,NEU,ix,ind,vs,vsg,rt,reti,ch,cuadroH,hg,hemogramas,CHC,FV,st,campos,OBJ,cl,te,ac,LEC,LINEA,PT,BL,abreT,cuadro,paso};
+window.__sim={T2,ficha2,PRAC,rp,reporteP,tp,inr,tt,TTC,ttpa,hc,hemoc,ptx,PTC,pretrans,cs,FAC,VIA,sg,ci,CIC,IS,cb,coombsP,SECC,temas,ver,nu,neu,NEU,ix,ind,vs,vsg,rt,reti,ch,cuadroH,hg,hemogramas,CHC,FV,st,campos,OBJ,cl,te,ac,LEC,LINEA,PT,BL,abreT,cuadro,paso};
 })();
 </script>
 <script>
