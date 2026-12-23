@@ -3032,6 +3032,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 .vxs{width:100%;height:auto;max-height:360px;display:block;font:14px "Segoe UI",system-ui,sans-serif;fill:var(--ink)}.vxs .vxh{font-weight:700;font-size:15px}.vxs .vxd,.vxs .vxv{fill:var(--mut);font-size:13px}.vxs .vxg{stroke:var(--line)}
 .vxs .vxr{stroke:var(--line);stroke-width:1.4}.vxs .vxa{stroke:#8a8f99;stroke-width:2.4;marker-end:url(#vxm)}
 .vx{overflow-x:auto}@media(max-width:560px){.vx .anch{min-width:540px}}
+.vxhg{list-style:none;margin:0;padding:0;display:grid;gap:6px;grid-template-columns:repeat(auto-fill,minmax(120px,1fr))}.vxhg svg{width:100%;height:auto}
 .vxpp{list-style:none;margin:0;padding:0;display:grid;gap:10px 26px;grid-template-columns:repeat(var(--col),minmax(0,1fr));counter-reset:vxp}.vxpp .vxpi{position:relative;border:1.5px solid var(--line);border-radius:12px;padding:28px 12px 12px;counter-increment:vxp;text-align:center}.vxpp .vxpi b{display:block;font-size:15px;color:var(--ink)}.vxpp .vxpi span{display:block;font-size:13.5px;color:var(--mut);margin-top:4px;line-height:1.35}.vxpp .vxpi:not(:last-child)::after{content:"";position:absolute;right:-20px;top:50%;border:7px solid transparent;border-left:10px solid #8a8f99;transform:translateY(-50%)}.vxpp .vxpi::before{content:counter(vxp);position:absolute;left:8px;top:8px;width:20px;height:20px;border-radius:50%;background:#fff;border:1px solid var(--line);font-size:12px;line-height:19px;color:var(--mut)}
 @media(max-width:620px){.vxpp{grid-template-columns:1fr 1fr;gap:10px}.vxpp .vxpi::after{display:none}}@media(max-width:380px){.vxpp{grid-template-columns:1fr}}
 .vxtj2{list-style:none;margin:0;padding:0;display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(140px,1fr))}.vxtj2 .vxpi{border:1.5px solid var(--line);border-radius:14px;padding:12px;text-align:center;background:#fff}.vxtj2 b{display:block;font-size:15px;margin-top:4px}.vxtj2 span{display:block;font-size:13.5px;color:var(--mut);margin-top:4px;line-height:1.35}
@@ -3431,16 +3432,59 @@ const VXCARD = {
   },
   'Por qué hay anemia': () => { const fn = cv => { const g = cv.getContext('2d'), t0 = performance.now(); const paso = now => { if (!cv.isConnected) return; const T = (now - t0) / 1000, f = vxQ ? .55 : .1 + .6 * (.5 - .5 * Math.cos(T / 9 * TAU)); const antes = ctx; ctx = g; g.setTransform(1, 0, 0, 1, 0, 0); campoBlastos(g, f, T); ctx = antes; if (!vxQ) requestAnimationFrame(paso) }; requestAnimationFrame(paso) }; return vxFig(vxLienzo(960, 600, fn, [], 'Médula que se llena de blastos'), 'Esquema animado: a medida que los blastos llenan la médula, queda menos espacio para la serie roja.') }
 };
+// visuales para tarjetas sin título fijo (casos, fichas de leucemia, marcadores, repaso)
+function vxHist(n, v) { // histograma esquemático de fluorescencia: control punteado y población del paciente
+  const pk = { po: .66, mu: .84, de: .42, ne: .2, va: 0 }[v] ?? .2, cur = (m, a = 1) => { let d = ''; for (let i = 0; i <= 60; i++) { const x = i / 60, y = a * Math.exp(-((x - m) ** 2) / .006); d += (i ? 'L' : 'M') + (8 + x * 144).toFixed(1) + ' ' + (70 - y * 52).toFixed(1) } return d };
+  const pac = v === 'va' ? cur(.2, .6) + cur(.66, .6).replace('M', 'M') : cur(pk);
+  const col = { po: '#c1121f', mu: '#8f0d17', de: '#b8860b', va: '#6b3fa0', ne: '#0b4f8a' }[v] || '#0b4f8a';
+  return `<li><svg viewBox="0 0 160 96" role="img" aria-label="${n}"><path d="${cur(.2)}" fill="none" stroke="#8a8f99" stroke-width="1.4" stroke-dasharray="4 3"/><path class="vxb" d="${pac} L152 70 L8 70Z" fill="${col}" fill-opacity=".28" stroke="${col}" stroke-width="2"/><line x1="8" y1="70.5" x2="152" y2="70.5" stroke="#8a8f99"/>${vxT(80, 90, n, 'text-anchor="middle" class="vxh" style="font-size:17px"')}</svg></li>`;
+}
+function vxUmbral(t, u, val, pie) { // barra de 0 a 100 % con el umbral marcado
+  const X = p => 20 + p * 3.8, v = val == null ? null : Math.max(0, Math.min(100, val));
+  return vxFig(vxSvg(420, 86, `<rect x="20" y="30" width="380" height="18" rx="9" fill="#eef1f5"/><rect class="vxb" x="${X(u)}" y="30" width="${400 - X(u)}" height="18" rx="0" fill="#c1121f" fill-opacity=".18"/><line x1="${X(u)}" y1="22" x2="${X(u)}" y2="56" stroke="#c1121f" stroke-width="2.5"/>${vxT(X(u) - 8, 18, u + ' %', 'text-anchor="end" class="vxh"')}${vxT(X(u) + 10, 18, t, 'class="vxv"')}${v != null ? `<circle class="vxb" cx="${X(v)}" cy="39" r="8" fill="#0b4f8a"/>` : ''}${vxT(20, 74, '0 %', 'class="vxv"')}${vxT(400, 74, '100 %', 'text-anchor="end" class="vxv"')}`, t, 520), pie);
+}
+function vxCelAc(n) { // anticuerpo marcado que se une solo a la célula que tiene el antígeno
+  const cel = (x, pos) => { let g = `<circle cx="${x}" cy="80" r="44" fill="${pos ? '#f6e3ea' : '#eef1f5'}" stroke="${pos ? '#c1121f' : '#8a8f99'}" stroke-width="2"/><circle cx="${x + 6}" cy="78" r="22" fill="${pos ? '#7a4f9a' : '#9aa3b5'}" opacity=".7"/>`;
+    for (let i = 0; i < 8; i++) { const a = i / 8 * TAU + .3, px = x + Math.cos(a) * 44, py = 80 + Math.sin(a) * 44, ox = Math.cos(a), oy = Math.sin(a);
+      g += `<line x1="${px}" y1="${py}" x2="${px + ox * 8}" y2="${py + oy * 8}" stroke="${pos ? '#0b4f8a' : '#c9ced8'}" stroke-width="3"/>`;
+      if (pos) g += `<g class="vxb" style="--d:${i * .08}s"><path d="M${px + ox * 9} ${py + oy * 9} l${ox * 9} ${oy * 9} m0 0 l${(ox - oy) * 6} ${(oy + ox) * 6} m${-(ox - oy) * 6} ${-(oy + ox) * 6} l${(ox + oy) * 6} ${(oy - ox) * 6}" stroke="#1f7a4d" stroke-width="2.4" fill="none"/><circle cx="${px + ox * 24}" cy="${py + oy * 24}" r="4" fill="#f2c200" stroke="#b8860b"/></g>` }
+    return g };
+  return vxFig(vxSvg(520, 200, cel(130, 1) + cel(390, 0) + vxT(130, 186, 'Célula ' + n + ' positiva: brilla', 'text-anchor="middle" class="vxh"') + vxT(390, 186, n + ' negativa: no se une', 'text-anchor="middle" class="vxh"'), 'Anticuerpo anti-' + n + ' marcado', 520), `Esquema de citometría: el anticuerpo contra ${n}, con un fluorocromo (amarillo), solo se pega a la célula que tiene ${n} en la membrana.`);
+}
+const VXSEL = [
+  [c => c.querySelector('.pan .mk'), c => `<figure class="vx"><ul class="vxhg">${[...c.querySelectorAll('.pan .mk')].map(b => vxHist(b.querySelector('b').innerText, ['po', 'mu', 'de', 'va', 'ne'].find(k => b.classList.contains(k)))).join('')}</ul><figcaption>Esquema de citometría, no son datos del paciente: la línea punteada es el control sin marcar; si la población se corre a la derecha, el marcador es positivo.</figcaption></figure>`],
+  [c => c.querySelector('#kV') && c.querySelector('table th'), c => { const r = [...c.querySelectorAll('tr')].find(t => /MPO|Mieloperoxidasa/i.test(t.innerText)); if (!r) return ''; const t = r.cells[1]?.innerText || r.innerText, m = t.match(/(\d+(?:,\d+)?)\s*%/), v = m ? +m[1].replace(',', '.') : null, neg = /menos|negativ/i.test(t); return vxUmbral('linaje mieloide desde 3 % de blastos MPO positivos', 3, v == null ? null : neg ? Math.max(0, v - 2) : v + 8, `MPO de este caso: ${t.toLowerCase()}. ${neg ? 'Queda por debajo del 3 %: no confirma linaje mieloide.' : 'Supera el 3 %: apoya linaje mieloide.'}`) }],
+  [c => !c.querySelector('h2,h3') && [...c.querySelectorAll('tr')].some(t => /^Médula/.test(t.cells[0]?.innerText.trim()) && /\d+\s*%/.test(t.innerText)), c => { const r = [...c.querySelectorAll('tr')].find(t => /^Médula/.test(t.cells[0]?.innerText.trim())), m = r && r.innerText.match(/(\d+)\s*%/); return m ? vxUmbral('blastos en médula', +m[1], null, `Umbral de la tarjeta: ${r.cells[1].innerText.split('.')[0].toLowerCase()}.`) : '' }],
+  [c => /Ruta para una leucemia aguda/.test(c.querySelector('h2,h3')?.innerText || ''), c => vxFig(vxPasos([...c.querySelectorAll('li,p,tr')].map(e => e.innerText.trim()).filter(t => /\.\s/.test(t)).slice(0, 6).map((t, i) => [t.split('.')[0], t.split('.')[1].trim().split(' ').slice(0, 7).join(' ') + (t.split('.')[1].trim().split(' ').length > 7 ? '…' : ''), ['#fbe9ec', '#fdf3e1', '#e9f1f9', '#e8f4ee', '#f1ebf7', '#fff'][i]]), { alt: 'Ruta diagnóstica', col: 3 }), 'La ruta en orden: cada paso se apoya en el anterior.')],
+  [c => /Marcadores que definen linaje/.test(c.querySelector('h2,h3')?.innerText || ''), c => vxFig(vxPasos([...c.querySelectorAll('tr')].map((t, i) => [t.cells[0].innerText, t.cells[1].innerText.split('.')[0], ['#fbe9ec', '#fdf3e1', '#fbe9ec', '#f1ebf7', '#e9f1f9', '#e8f4ee'][i]]), { alt: 'Linajes y marcadores', col: 3 }), 'Un linaje por casilla con el marcador que lo define.')],
+  [c => c.closest('#pq') && c.querySelector('h3') && /^(CD|HLA|MPO|TdT|cCD|sIg|FMC|Kappa|Lambda)/.test(c.querySelector('h3').innerText.trim()), c => vxCelAc(c.querySelector('h3').innerText.trim())]
+];
+// campos de la ficha según lo que dice la fila "Sangre" o "Médula"
+const VXFICHA = [
+  [/BCR::ABL1/, () => vxCampo({ f: 100, dens: .5, sem: 71, alto: 600, w: ['blastA', 'promielo', 'neu', 'neu', 'eos'], lab: [['mielo', 'Mielocito'], ['metam', 'Metamielocito'], ['band', 'Banda'], ['baso', 'Basófilo']], yl: .5 }, 'Sangre de LMC', 'Toda la serie granulocítica en un mismo campo, con basófilos: el cuadro de la fila «Sangre».')],
+  [/PML::RARA/, () => vxCampo({ f: 90, dens: .5, sem: 72, lab: [['lpaC', 'Promielocito atípico'], ['faggot', 'Célula de Faggot'], ['lpaV', 'Forma microgranular']], yl: .45 }, 'Promielocitos de LPA', 'Promielocitos anormales, la célula de Faggot con haces de bastones y la forma microgranular de núcleo bilobulado.')]
+];
+VXSEL.push([c => !c.querySelector('h2,h3') && [...c.querySelectorAll('tr th')].some(t => /^Causa$/.test(t.innerText.trim())) && VXFICHA.some(([r]) => r.test(c.innerText)), c => VXFICHA.find(([r]) => r.test(c.innerText))[1]()]);
+VXSEL.unshift([c => c.classList.contains('nteo') && /principio Coulter/.test(c.innerText), () => { let g = `<rect x="20" y="40" width="170" height="90" rx="10" fill="#e9f1f9" stroke="#0b4f8a"/><rect x="190" y="74" width="40" height="22" fill="#fff" stroke="#0b4f8a"/><rect x="230" y="40" width="170" height="90" rx="10" fill="#e9f1f9" stroke="#0b4f8a"/><line x1="60" y1="50" x2="60" y2="120" stroke="#b8860b" stroke-width="5"/><line x1="360" y1="50" x2="360" y2="120" stroke="#b8860b" stroke-width="5"/>${vxT(60, 32, 'electrodo', 'text-anchor="middle" class="vxv"')}${vxT(360, 32, 'electrodo', 'text-anchor="middle" class="vxv"')}${vxT(210, 150, 'orificio de apertura', 'text-anchor="middle" class="vxv"')}`;
+  [[5, 0], [9, 1.2], [6, 2.4]].forEach(([r, d]) => g += `<circle r="${r}" cx="110" cy="85" fill="#d9616b"><animate attributeName="cx" values="110;310" dur="3.6s" begin="-${d}s" repeatCount="indefinite"/></circle>`);
+  let d = 'M430 120'; [[470, 30], [530, 56], [590, 38]].forEach(([x, h]) => d += ` L${x - 14} 120 L${x} ${120 - h * 1.6} L${x + 14} 120`); d += ' L640 120';
+  g += `<path d="${d}" fill="none" stroke="#c1121f" stroke-width="2.5" class="vxb"/><line x1="430" y1="120" x2="640" y2="120" stroke="#8a8f99"/>${vxT(535, 150, 'un pulso por célula; su altura es el volumen', 'text-anchor="middle" class="vxv"')}`;
+  return vxFig(vxSvg(660, 160, g, 'Principio de impedancia'), 'Impedancia: cada célula que cruza el orificio cambia la resistencia y deja un pulso. Más pulsos, más células; pulso más alto, célula más grande.') }]);
 function vxCartas() {
   for (const c of document.querySelectorAll('.card')) {
     if (c.dataset.vxc || !c.offsetParent || c.closest('#t2')) continue;
     const h = c.querySelector('h2,h3'), f = h && VXCARD[h.innerText.trim()]; if (!f) continue;
     c.dataset.vxc = 1; const html = f(c); if (!html) continue;
-    const p = [...c.querySelectorAll('p')].pop() || h; p.insertAdjacentHTML('afterend', html);
-    c.querySelectorAll('canvas[id^="vx"]').forEach(e => { if (vxIO) vxIO.observe(e); else VXD.get(e.id)?.(e) });
-    c.querySelectorAll('.vx').forEach(e => vxIO ? vxIO.observe(e) : e.classList.add('in'));
+    const p = [...c.querySelectorAll('p')].pop() || h; p.insertAdjacentHTML('afterend', html); vxAct(c);
+  }
+  for (const c of document.querySelectorAll('.card')) {
+    if (c.dataset.vxc || !c.offsetParent || c.closest('#t2') || c.querySelector('.vx')) continue;
+    const e = VXSEL.find(([t]) => t(c)); if (!e) continue; c.dataset.vxc = 1; const html = e[1](c); if (!html) continue;
+    const p = c.querySelector('.pan') ? c.querySelector('.mkd') : [...c.querySelectorAll(':scope>p')].pop();
+    if (p) p.insertAdjacentHTML('afterend', html); else c.insertAdjacentHTML('beforeend', html); vxAct(c);
   }
 }
+function vxAct(c) { c.querySelectorAll('canvas[id^="vx"]').forEach(e => { if (vxIO) vxIO.observe(e); else VXD.get(e.id)?.(e) }); c.querySelectorAll('.vx').forEach(e => vxIO ? vxIO.observe(e) : e.classList.add('in')) }
 new MutationObserver(() => { clearTimeout(vxCartas.t); vxCartas.t = setTimeout(vxCartas, 60) }).observe(document.body, { childList: true, subtree: true });
 
 // Biblioteca de fotos: todas las fotos reales de la app, por tema, con buscador y crédito.
